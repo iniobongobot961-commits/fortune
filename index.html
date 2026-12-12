@@ -117,7 +117,7 @@ function orbState(s){const o=$("orb");if(o){o.classList.toggle("listen",s==="lis
 function stopRec(){try{rec&&rec.abort()}catch(e){}listening=false;orbState("idle")}
 function startRec(once){
  if(!SR)return toast("Voice isn't supported in this browser. Type your question instead.");
- if(speaking)return;stopRec();rec=new SR();rec.lang="en-NG";rec.interimResults=true;rec.continuous=!!handsFree&&!once;rec.maxAlternatives=1;
+ if(speaking)return;stopRec();rec=new SR();rec.lang=ls.get("srlang","en-NG");rec.interimResults=true;rec.continuous=!!handsFree&&!once;rec.maxAlternatives=1;
  rec.onstart=()=>{listening=true;orbState("listen")};
  rec.onresult=e=>{let fin="",tmp="";for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else tmp+=r[0].transcript}
   const live=$("live");if(live)live.textContent=tmp||fin;
@@ -126,9 +126,16 @@ function startRec(once){
    if(awaitingCmd){awaitingCmd=false;ask(t);return}
    if(!m)return; if(m[1]&&m[1].split(" ").length>1){ask(m[1]);return} awaitingCmd=true;say(ls.get("lang","auto")==="pcm"?"I dey hear you, "+((ME&&ME.me.name)||"")+".":"Yes, "+((ME&&ME.me.name)||"")+"?");return}
   ask(t.replace(/^(?:hello|hey|hi)?\s*(?:fortune|fortuna|for tune)\b[,.!]?\s*/i,""))};
- rec.onerror=e=>{listening=false;orbState("idle");if(e.error==="not-allowed"){handsFree=false;ls.set("hands",false);toast("Allow microphone access to talk to Fortune.");drawHands()}};
+ rec.onerror=e=>{listening=false;orbState("idle");const er=e.error;
+  if(er==="language-not-supported"||er==="bad-grammar"){const next={"en-NG":"en-GB","en-GB":"en-US"}[rec.lang];if(next){ls.set("srlang",next);setTimeout(()=>startRec(once),200);return}}
+  if(er==="not-allowed"||er==="service-not-allowed"){handsFree=false;ls.set("hands",false);toast("Fortune can't use the microphone. Tap the lock icon by the address bar and allow Microphone.");drawHands();return}
+  if(er==="audio-capture")return toast("No microphone found, or another app is using it.");
+  if(er==="network")return toast("Voice needs internet. Check your connection and try again.");
+  if(er==="no-speech"&&!handsFree)return toast("I didn't hear anything. Tap the mic and speak.");
+  if(er!=="aborted"&&er!=="no-speech")toast("Voice problem: "+er)};
  rec.onend=()=>{listening=false;orbState("idle");if(handsFree&&!speaking&&route==="home"&&document.visibilityState==="visible")setTimeout(()=>{if(handsFree&&!listening&&!speaking)startRec()},400)};
- try{rec.start()}catch(e){}}
+ try{rec.start()}catch(e){toast("Couldn't start the microphone: "+e.message)}
+ const r0=rec;setTimeout(()=>{if(rec===r0&&!listening&&!speaking&&once)toast("The microphone didn't start. Check Chrome's microphone permission for this site.")},3500)}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible")stopRec();else if(handsFree&&route==="home")startRec()});
 function drawHands(){const h=$("hands");if(h)h.checked=handsFree;orbState(listening?"listen":"idle")}
 let lastQ="",lastQt=0;
