@@ -118,14 +118,19 @@ function stopRec(){try{rec&&rec.abort()}catch(e){}listening=false;orbState("idle
 function startRec(once){
  if(!SR)return toast("Voice isn't supported in this browser. Type your question instead.");
  if(speaking)return;stopRec();rec=new SR();rec.lang=ls.get("srlang","en-NG");rec.interimResults=true;rec.continuous=!!handsFree&&!once;rec.maxAlternatives=1;
- rec.onstart=()=>{listening=true;orbState("listen")};
- rec.onresult=e=>{let fin="",tmp="";for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else tmp+=r[0].transcript}
-  const live=$("live");if(live)live.textContent=tmp||fin;
-  if(!fin)return;const t=fin.trim();
+ let heard="",done=false;
+ const handle=t=>{if(done)return;t=t.trim();if(!t)return;
   if(handsFree&&!once){const m=t.match(/\b(?:hello|hey|hi|okay|ok)?\s*(?:fortune|fortunes|fortuna|fortun|for tune)\b[,.!]?\s*(.*)$/i);
    if(awaitingCmd){awaitingCmd=false;ask(t);return}
    if(!m)return; if(m[1]&&m[1].split(" ").length>1){ask(m[1]);return} awaitingCmd=true;say(ls.get("lang","auto")==="pcm"?"I dey hear you, "+((ME&&ME.me.name)||"")+".":"Yes, "+((ME&&ME.me.name)||"")+"?");return}
-  ask(t.replace(/^(?:hello|hey|hi)?\s*(?:fortune|fortuna|for tune)\b[,.!]?\s*/i,""))};
+  done=true;const q=t.replace(/^(?:hello|hey|hi)?\s*(?:fortune|fortuna|for tune)\b[,.!]?\s*/i,"");
+  if(q.split(" ").length<2){toast("I only heard \""+t+"\". Tap the mic and ask your question.");return}ask(q)};
+ rec.onstart=()=>{listening=true;orbState("listen")};
+ rec.onresult=e=>{let fin="",tmp="";for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else tmp+=r[0].transcript}
+  let all="";for(let i=0;i<e.results.length;i++)all+=e.results[i][0].transcript;heard=all||tmp||fin; // some phones never mark results as final
+  const live=$("live");if(live)live.textContent=heard;
+  if(fin)handle(once?heard:fin)};
+ rec.stopAndUse=()=>{if(heard)handle(heard)};
  rec.onerror=e=>{listening=false;orbState("idle");const er=e.error;
   if(er==="language-not-supported"||er==="bad-grammar"){const next={"en-NG":"en-GB","en-GB":"en-US"}[rec.lang];if(next){ls.set("srlang",next);setTimeout(()=>startRec(once),200);return}}
   if(er==="not-allowed"||er==="service-not-allowed"){handsFree=false;ls.set("hands",false);toast("Fortune can't use the microphone. Tap the lock icon by the address bar and allow Microphone.");drawHands();return}
@@ -133,7 +138,7 @@ function startRec(once){
   if(er==="network")return toast("Voice needs internet. Check your connection and try again.");
   if(er==="no-speech"&&!handsFree)return toast("I didn't hear anything. Tap the mic and speak.");
   if(er!=="aborted"&&er!=="no-speech")toast("Voice problem: "+er)};
- rec.onend=()=>{listening=false;orbState("idle");if(handsFree&&!speaking&&route==="home"&&document.visibilityState==="visible")setTimeout(()=>{if(handsFree&&!listening&&!speaking)startRec()},400)};
+ rec.onend=()=>{listening=false;if(once&&!done&&heard)handle(heard);else orbState("idle");if(handsFree&&!speaking&&route==="home"&&document.visibilityState==="visible")setTimeout(()=>{if(handsFree&&!listening&&!speaking)startRec()},400)};
  try{rec.start()}catch(e){toast("Couldn't start the microphone: "+e.message)}
  const r0=rec;setTimeout(()=>{if(rec===r0&&!listening&&!speaking&&once)toast("The microphone didn't start. Check Chrome's microphone permission for this site.")},3500)}
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible")stopRec();else if(handsFree&&route==="home")startRec()});
@@ -160,7 +165,7 @@ async function home(){
   <div class="chips" id="sugg">${["How much have I received this week?","How much I don spend today?","What did I spend today?","How much did I save this month?","What's my biggest expense this month?","What's my balance?"].map(s=>`<button>${esc(s)}</button>`).join("")}</div>
   <div id="cats"></div><div id="accs"></div></div>`;
  orbState("idle");
- $("orb").onclick=()=>{if(listening){stopRec();return}speechSynthesis&&speechSynthesis.cancel();startRec(true)};
+ $("orb").onclick=()=>{if(listening){const r=rec;try{r.stop()}catch(e){}setTimeout(()=>{if(r.stopAndUse)r.stopAndUse()},600);return}speechSynthesis&&speechSynthesis.cancel();startRec(true)};
  const h=$("hands");if(h)h.onchange=()=>{handsFree=h.checked;ls.set("hands",handsFree);if(handsFree){say("Hands-free is on"+(ME?", "+ME.me.name:"")+". Say Hello Fortune whenever you need me.");}else stopRec();orbState("idle")};
  $("qf").onsubmit=e=>{e.preventDefault();const v=$("q").value;$("q").value="";ask(v)};
  $("sugg").onclick=e=>{const b=e.target.closest("button");if(b)ask(b.textContent)};
