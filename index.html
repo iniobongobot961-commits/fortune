@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f2a22">
+<title>Fortune</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f1ea;--card:#fff;--ink:#14201b;--mut:#5f6b65;--line:#dedbd0;--dk:#0f2a22;--lime:#c8f169;--in:#1b7a47;--out:#b3402a;--save:#2b5fb3}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+h1,h2,h3{margin:0;line-height:1.15}h1{font-size:clamp(26px,6vw,34px);font-weight:800}h2{font-size:22px;font-weight:800}h3{font-size:17px;font-weight:800}
+button,input,select,textarea{font:inherit;font-size:16px}button{cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:0 16px;font-weight:700}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.btn{background:var(--dk);color:#fff}.lime{background:var(--lime);color:var(--dk)}.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}.link{background:none;padding:0;min-height:auto;color:var(--ink);text-decoration:underline;font-weight:600}
+input,select,textarea{width:100%;min-height:46px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink)}
+label.f{display:grid;gap:4px;font-size:14px;color:var(--mut)}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,14px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.stack{display:grid;gap:12px}.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.mut{color:var(--mut)}.sm{font-size:14px}.money{white-space:nowrap;font-variant-numeric:tabular-nums}
+.msg{padding:10px 12px;border-radius:12px;font-weight:600}.msg.ok{background:#e1f4e8;color:var(--in)}.msg.bad{background:#fbe5df;color:var(--out)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}.chips button{flex:none;background:var(--card);border:1.5px solid var(--line);color:var(--ink);min-height:38px;font-weight:600;font-size:15px}.chips button.on{background:var(--dk);color:#fff;border-color:var(--dk)}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--dk);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 0 12px}
+header .wrap{display:flex;justify-content:space-between;align-items:center}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+.brand i{width:30px;height:30px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#e8ffb0,var(--lime) 55%,#7fb53a);display:block}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:6px 0 calc(6px + env(safe-area-inset-bottom));z-index:8}
+nav.tabs a{display:grid;justify-items:center;gap:2px;color:var(--mut);text-decoration:none;font-size:12px;font-weight:700;padding:4px 14px;border-radius:12px}
+nav.tabs a.on{color:var(--dk);background:#eef6dc}
+nav.tabs svg{width:22px;height:22px}
+main{padding:16px 0}
+</style>
+<header><div class="wrap"><div class="brand"><i aria-hidden="true"></i>Fortune</div><span class="sm" id="hello" style="color:#cfe0d6"></span></div></header>
+<main id="main" class="wrap"><p class="mut">Loading…</p></main>
+<nav class="tabs" id="nav" hidden>
+ <a href="#" data-r="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v8M8 12h8"/></svg>Fortune</a>
+ <a href="#activity" data-r="activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Activity</a>
+ <a href="#accounts" data-r="accounts"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="M3 10h18"/></svg>Accounts</a>
+</nav>
+
+<style>
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:grid;align-items:end;justify-items:center}.sheet[hidden]{display:none}
+.panel{background:var(--bg);width:min(620px,100%);max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--dk);color:#fff;padding:12px 16px;border-radius:12px;font-weight:600;z-index:30;max-width:90vw}
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.trio .card{padding:12px}.trio b{display:block;font-size:clamp(17px,4.6vw,24px);font-weight:800}
+.orbbox{display:grid;justify-items:center;gap:10px;padding:18px 0 6px}
+.orb{width:132px;height:132px;border-radius:50%;padding:0;background:radial-gradient(circle at 35% 30%,#f2ffd0,var(--lime) 50%,#6ea32f 100%);box-shadow:0 14px 34px rgba(80,120,30,.35),inset 0 -8px 18px rgba(0,0,0,.12);display:grid;place-items:center;color:var(--dk)}
+.orb svg{width:44px;height:44px}
+.orb.listen{animation:pulse 1.2s ease-in-out infinite}.orb.think{animation:spin 1.2s linear infinite;background:conic-gradient(var(--lime),#e9ffc0,var(--lime))}
+@keyframes pulse{50%{transform:scale(1.07);box-shadow:0 0 0 14px rgba(200,241,105,.35)}}@keyframes spin{to{filter:hue-rotate(40deg)}}
+.bubble{background:var(--dk);color:#fff;border-radius:18px 18px 18px 4px;padding:14px 16px;font-size:17px}
+.you{background:#fff;border:1px solid var(--line);border-radius:18px 18px 4px 18px;padding:10px 14px;justify-self:end;max-width:90%}
+.bar{height:8px;border-radius:5px;background:#ecebe4;overflow:hidden}.bar i{display:block;height:100%;background:var(--out)}
+.tx{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.tx:last-child{border-bottom:0}
+.code{font-size:26px;font-weight:800;letter-spacing:.08em;background:var(--lime);color:var(--dk);padding:4px 12px;border-radius:10px;display:inline-block}
+.addr{font-weight:800;word-break:break-all;background:#eef6dc;padding:10px 12px;border-radius:12px}
+ol.steps{margin:0;padding-left:20px;display:grid;gap:8px}
+.switch{display:flex;gap:10px;align-items:center;font-weight:600}.switch input{width:22px;min-height:22px}
+</style>
+<div class="sheet" id="sheet" hidden><div class="panel" id="panel" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+// ====== Paste your Fortune server address here ======
+const API="https://fortune-server.YOUR-NAME.workers.dev";
+// ==================================================
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const N=n=>"₦"+Math.round(+n||0).toLocaleString("en-NG");
+const ls={get(k,d){try{const v=localStorage.getItem("lx_"+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem("lx_"+k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem("lx_"+k)}catch(e){}}};
+let TOK=ls.get("tok",""),ME=null,route="home";
+const toast=m=>{document.querySelectorAll(".toast").forEach(t=>t.remove());const t=document.createElement("div");t.className="toast";t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)};
+const when=t=>new Date(t).toLocaleString("en-NG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+async function api(p,b){const r=await fetch(API+p,{method:b?"POST":"GET",headers:{"Content-Type":"application/json",...(TOK?{Authorization:"Bearer "+TOK}:{})},body:b?JSON.stringify(b):undefined});let j={};try{j=await r.json()}catch(e){}
+ if(r.status===401&&TOK){TOK="";ls.del("tok");go()}if(!r.ok){const e=new Error(j.error||"Network problem. Check your connection.");e.status=r.status;throw e}return j}
+const sheet=h=>{$("panel").innerHTML=h;$("sheet").hidden=false};const close=()=>{$("sheet").hidden=true};
+$("sheet").addEventListener("click",e=>{if(e.target.id==="sheet"||e.target.closest("[data-x]"))close()});
+const tz=()=>-new Date().getTimezoneOffset();
+
+// ================= AUTH =================
+function auth(){
+ $("nav").hidden=true;$("hello").textContent="";let mode=ls.get("seen",0)?"login":"register";
+ const draw=()=>{$("main").innerHTML=`<div class="stack" style="max-width:440px;margin:0 auto">
+  <div class="orbbox"><div class="orb" aria-hidden="true"></div></div>
+  <h1 style="text-align:center">Hi, I'm Fortune</h1><p class="mut" style="text-align:center;margin:0">Ask me what came in, what went out and what you saved, across all your bank accounts.</p>
+  <div class="chips" style="justify-content:center"><button data-m="register" class="${mode==="register"?"on":""}">Create account</button><button data-m="login" class="${mode==="login"?"on":""}">Log in</button></div>
+  <form id="af" class="card stack">${mode==="register"?`<label class="f"><span>Your first name</span><input id="aN" autocomplete="given-name"></label>`:""}
+   <label class="f"><span>Phone number</span><input id="aP" inputmode="tel" autocomplete="tel"></label>
+   <label class="f"><span>${mode==="register"?"Choose a PIN (4 to 6 digits)":"PIN"}</span><input id="aK" inputmode="numeric" type="password" autocomplete="${mode==="register"?"new-password":"current-password"}"></label>
+   <div id="aM"></div><button class="btn">${mode==="register"?"Create my account":"Log in"}</button></form>
+  <p class="sm mut" style="text-align:center">Fortune can only read your transactions. It can never move your money.</p></div>`;
+  $("main").querySelector(".chips").onclick=e=>{const b=e.target.closest("[data-m]");if(b){mode=b.dataset.m;draw()}};
+  $("af").onsubmit=async e=>{e.preventDefault();try{const r=await api(mode==="register"?"/register":"/login",{name:$("aN")?$("aN").value:"",phone:$("aP").value,pin:$("aK").value,tz:tz()});TOK=r.token;ls.set("tok",TOK);ls.set("seen",1);go()}catch(x){$("aM").innerHTML=`<div class="msg bad">${esc(x.message)}</div>`}}};draw()}
+
+// ================= VOICE =================
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,listening=false,handsFree=false,speaking=false,awaitingCmd=false;
+function pickVoice(){const v=speechSynthesis.getVoices();return v.find(x=>/en-NG/i.test(x.lang))||v.find(x=>/en-GB/i.test(x.lang)&&/female|samantha|serena|libby|sonia/i.test(x.name))||v.find(x=>/en-GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))}
+function say(t){try{if(!("speechSynthesis" in window)||ls.get("mute",false))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=pickVoice();if(v)u.voice=v;u.rate=1;speaking=true;stopRec();u.onend=u.onerror=()=>{speaking=false;if(handsFree)startRec()};speechSynthesis.speak(u)}catch(e){speaking=false}}
+if("speechSynthesis" in window)speechSynthesis.onvoiceschanged=()=>{};
+function orbState(s){const o=$("orb");if(o){o.classList.toggle("listen",s==="listen");o.classList.toggle("think",s==="think")}const l=$("orbLbl");if(l)l.textContent=s==="listen"?(handsFree?'Listening for "Hello Fortune"…':"Listening…"):s==="think"?"Thinking…":handsFree?'Say "Hello Fortune"':"Tap to ask"}
+function stopRec(){try{rec&&rec.abort()}catch(e){}listening=false;orbState("idle")}
+function startRec(once){
+ if(!SR)return toast("Voice isn't supported in this browser. Type your question instead.");
+ if(speaking)return;stopRec();rec=new SR();rec.lang="en-NG";rec.interimResults=true;rec.continuous=!!handsFree&&!once;rec.maxAlternatives=1;
+ rec.onstart=()=>{listening=true;orbState("listen")};
+ rec.onresult=e=>{let fin="",tmp="";for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)fin+=r[0].transcript;else tmp+=r[0].transcript}
+  const live=$("live");if(live)live.textContent=tmp||fin;
+  if(!fin)return;const t=fin.trim();
+  if(handsFree&&!once){const m=t.match(/\b(?:hello|hey|hi|okay|ok)?\s*(?:fortune|fortunes|fortuna|fortun|for tune)\b[,.!]?\s*(.*)$/i);
+   if(awaitingCmd){awaitingCmd=false;ask(t);return}
+   if(!m)return; if(m[1]&&m[1].split(" ").length>1){ask(m[1]);return} awaitingCmd=true;say("Yes, "+((ME&&ME.me.name)||"")+"?");return}
+  ask(t.replace(/^(?:hello|hey|hi)?\s*(?:fortune|fortuna|for tune)\b[,.!]?\s*/i,""))};
+ rec.onerror=e=>{listening=false;orbState("idle");if(e.error==="not-allowed"){handsFree=false;ls.set("hands",false);toast("Allow microphone access to talk to Fortune.");drawHands()}};
+ rec.onend=()=>{listening=false;orbState("idle");if(handsFree&&!speaking&&route==="home"&&document.visibilityState==="visible")setTimeout(()=>{if(handsFree&&!listening&&!speaking)startRec()},400)};
+ try{rec.start()}catch(e){}}
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible")stopRec();else if(handsFree&&route==="home")startRec()});
+function drawHands(){const h=$("hands");if(h)h.checked=handsFree;orbState(listening?"listen":"idle")}
+let lastQ="",lastQt=0;
+async function ask(q){if(!q||!q.trim())return;const k=q.trim().toLowerCase();if(k===lastQ&&Date.now()-lastQt<6000)return;lastQ=k;lastQt=Date.now();stopRec();orbState("think");const chat=$("chat");
+ if(chat)chat.innerHTML=`<div class="you">${esc(q)}</div><div class="bubble">…</div>`;
+ try{const r=await api("/ask",{text:q});if(chat)chat.innerHTML=`<div class="you">${esc(q)}</div><div class="bubble">${esc(r.text)}</div>`;orbState("idle");say(r.speech||r.text);if(r.totals&&ls.get("per","This week").toLowerCase()===r.period)drawTrio(r.totals)}
+ catch(e){if(chat)chat.innerHTML=`<div class="you">${esc(q)}</div><div class="bubble">${esc(e.message)}</div>`;orbState("idle");if(handsFree)startRec()}}
+
+// ================= HOME =================
+const PERIODS=["Today","This week","This month","Last month"];
+function drawTrio(t){const el=$("trio");if(!el)return;el.innerHTML=`<div class="card"><span class="sm mut">Received</span><b class="money" style="color:var(--in)">${N(t.in)}</b></div><div class="card"><span class="sm mut">Spent</span><b class="money" style="color:var(--out)">${N(t.out)}</b></div><div class="card"><span class="sm mut">${t.saved>=0?"Saved":"Overspent"}</span><b class="money" style="color:${t.saved>=0?"var(--save)":"var(--out)"}">${N(Math.abs(t.saved))}</b></div>`}
+async function home(){
+ const per=ls.get("per","This week");handsFree=ls.get("hands",false)&&!!SR;
+ $("main").innerHTML=`<div class="stack">
+  <div class="chips" id="per">${PERIODS.map(p=>`<button class="${p===per?"on":""}">${p}</button>`).join("")}</div>
+  <div class="trio" id="trio"></div>
+  <div class="orbbox"><button class="orb" id="orb" aria-label="Talk to Fortune"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button>
+   <b id="orbLbl"></b><div class="sm mut" id="live" style="min-height:21px;text-align:center"></div>
+   ${SR?`<label class="switch sm"><input type="checkbox" id="hands" ${handsFree?"checked":""}> Hands-free: say "Hello Fortune"</label>`:`<p class="sm mut" style="margin:0;text-align:center">Voice isn't available in this browser. Type your question below.</p>`}</div>
+  <div id="chat" class="stack"></div>
+  <form id="qf" class="row" style="flex-wrap:nowrap"><input id="q" placeholder="Or type: how much did I spend this week?" style="flex:1"><button class="btn" aria-label="Ask">Ask</button></form>
+  <div class="chips" id="sugg">${["How much have I received this week?","What did I spend today?","How much did I save this month?","What's my biggest expense this month?","What's my balance?"].map(s=>`<button>${esc(s)}</button>`).join("")}</div>
+  <div id="cats"></div><div id="accs"></div></div>`;
+ orbState("idle");
+ $("orb").onclick=()=>{if(listening){stopRec();return}speechSynthesis&&speechSynthesis.cancel();startRec(true)};
+ const h=$("hands");if(h)h.onchange=()=>{handsFree=h.checked;ls.set("hands",handsFree);if(handsFree){say("Hands-free is on"+(ME?", "+ME.me.name:"")+". Say Hello Fortune whenever you need me.");}else stopRec();orbState("idle")};
+ $("qf").onsubmit=e=>{e.preventDefault();const v=$("q").value;$("q").value="";ask(v)};
+ $("sugg").onclick=e=>{const b=e.target.closest("button");if(b)ask(b.textContent)};
+ $("per").onclick=e=>{const b=e.target.closest("button");if(!b)return;ls.set("per",b.textContent);home()};
+ if(handsFree)setTimeout(()=>startRec(),600);
+ try{const [s,m]=await Promise.all([api("/summary?period="+encodeURIComponent(per)),api("/me")]);ME=m;
+  drawTrio(s.totals);const max=Math.max(1,...s.byCat.map(c=>c.s));
+  $("cats").innerHTML=s.byCat.length?`<div class="card stack"><h3>Where your money went · ${esc(per.toLowerCase())}</h3>${s.byCat.slice(0,7).map(c=>`<div><div class="row sm"><span>${esc(c.category)} <span class="mut">(${c.n})</span></span><b class="money">${N(c.s)}</b></div><div class="bar"><i style="width:${c.s/max*100}%"></i></div></div>`).join("")}</div>`:"";
+  $("accs").innerHTML=m.accounts.length?`<div class="card"><div class="row"><h3>Your accounts</h3><a href="#accounts" class="sm" style="color:var(--ink)">Manage</a></div>${m.accounts.map(a=>{const x=s.byAcct.find(b=>b.account_id===a.id)||{inn:0,outt:0};return `<div class="tx"><span><b>${esc(a.label)}</b><br><span class="sm mut">${a.balance!=null?"Balance "+N(a.balance)+" · ":""}in ${N(x.inn)} · out ${N(x.outt)}</span></span></div>`}).join("")}</div>`
+   :`<div class="card stack"><h3>Let's add your money</h3><p class="mut" style="margin:0">Set up automatic bank alerts so I can track every account for you.</p><a href="#accounts" class="btn lime" style="display:grid;place-items:center;text-decoration:none;min-height:46px;border-radius:12px">Set up my accounts</a></div>`;
+ }catch(e){if(e.status!==401)$("cats").innerHTML=`<div class="msg bad">${esc(e.message)}</div>`}}
+
+// ================= ACTIVITY =================
+async function activity(){
+ const m=ME||await api("/me");ME=m;let acc=ls.get("fa",0),q="";
+ $("main").innerHTML=`<div class="stack"><div class="row"><h1>Activity</h1><button class="btn" id="add">+ Add</button></div>
+  <div class="row" style="flex-wrap:nowrap"><input id="fq" type="search" placeholder="Search" style="flex:1"><select id="fa" style="max-width:46%"><option value="0">All accounts</option>${m.accounts.map(a=>`<option value="${a.id}"${acc===a.id?" selected":""}>${esc(a.label)}</option>`).join("")}</select></div>
+  <div class="card" id="list"><p class="mut">Loading…</p></div></div>`;
+ const name=id=>(m.accounts.find(a=>a.id===id)||{}).label||"";
+ let rows=[];const load=async()=>{const r=await api(`/txns?${acc?"account="+acc+"&":""}${q?"q="+encodeURIComponent(q):""}`);rows=r.rows;
+  let lastDay="";$("list").innerHTML=rows.length?rows.map(t=>{const d=new Date(t.ts).toLocaleDateString("en-NG",{weekday:"short",day:"numeric",month:"short"});const hd=d!==lastDay?`<div class="sm mut" style="padding-top:10px;font-weight:700">${d}</div>`:"";lastDay=d;
+   return hd+`<div class="tx" data-t="${t.id}" style="cursor:pointer"><span><b>${esc(t.desc)}</b><br><span class="sm mut">${esc(t.own?"Own transfer (not counted)":t.category)} · ${esc(name(t.account_id))}</span></span><b class="money" style="color:${t.own?"var(--mut)":t.dir==="in"?"var(--in)":"var(--out)"}">${t.dir==="in"?"+":"−"}${N(t.amount)}</b></div>`}).join(""):`<p class="mut">No transactions yet. They'll appear here as your bank alerts come in.</p>`};
+ $("fa").onchange=()=>{acc=+$("fa").value;ls.set("fa",acc);load()};let tm;$("fq").oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{q=$("fq").value;load()},300)};
+ $("add").onclick=()=>edit();$("list").onclick=e=>{const t=e.target.closest("[data-t]");if(t)edit(rows.find(x=>x.id===+t.dataset.t))};
+ function edit(t){if(!m.accounts.length)return toast("Add an account first");t=t||{dir:"out",ts:Date.now(),account_id:acc||m.accounts[0].id};
+  const CATS=["Money in","Salary","Refund","Airtime & data","Electricity","TV & internet","Fuel & transport","Food & drinks","Bills & payments","Transfers","POS & cash","Bank charges","Other spending"];
+  const local=new Date(t.ts-new Date().getTimezoneOffset()*60000).toISOString().slice(0,16);
+  sheet(`<div class="row"><h2>${t.id?"Transaction":"Add transaction"}</h2><button class="ghost" data-x>Close</button></div><form id="tf" class="stack" style="margin-top:12px">
+   <div class="chips"><button type="button" data-d="out" class="${t.dir==="out"?"on":""}">Money out</button><button type="button" data-d="in" class="${t.dir==="in"?"on":""}">Money in</button></div>
+   <label class="f"><span>Amount (₦)</span><input id="tA" inputmode="numeric" value="${t.amount||""}"></label>
+   <label class="f"><span>Description</span><input id="tD" value="${esc(t.desc||"")}" placeholder="e.g. Fuel, rent, sales"></label>
+   <label class="f"><span>Category</span><select id="tC"><option value="">Automatic</option>${CATS.map(c=>`<option${c===t.category?" selected":""}>${c}</option>`).join("")}</select></label>
+   <label class="f"><span>Account</span><select id="tAc">${m.accounts.map(a=>`<option value="${a.id}"${a.id===t.account_id?" selected":""}>${esc(a.label)}</option>`).join("")}</select></label>
+   <label class="f"><span>Date and time</span><input id="tT" type="datetime-local" value="${local}"></label>
+   ${t.id?`<label class="switch"><input type="checkbox" id="tO" ${t.own?"checked":""}> Transfer between my own accounts (don't count it)</label>`:""}
+   <div id="tM"></div><button class="btn">Save</button>${t.id?`<button type="button" class="ghost" id="tDel" style="color:var(--out)">Delete</button>`:""}</form>`);
+  let dir=t.dir;$("panel").querySelector(".chips").onclick=e=>{const b=e.target.closest("[data-d]");if(!b)return;dir=b.dataset.d;$("panel").querySelectorAll("[data-d]").forEach(x=>x.classList.toggle("on",x===b))};
+  $("tf").onsubmit=async e=>{e.preventDefault();try{await api("/txn",{id:t.id,amount:+$("tA").value.replace(/[^\d.]/g,""),dir,desc:$("tD").value,category:$("tC").value,account_id:+$("tAc").value,ts:new Date($("tT").value).getTime(),own:$("tO")?$("tO").checked:false});close();toast("Saved");load()}catch(x){$("tM").innerHTML=`<div class="msg bad">${esc(x.message)}</div>`}};
+  const d=$("tDel");if(d)d.onclick=async()=>{await api("/txn",{id:t.id,delete:true});close();toast("Deleted");load()}}
+ load()}
+
+// ================= ACCOUNTS =================
+async function accounts(){
+ const m=await api("/me");ME=m;
+ $("main").innerHTML=`<div class="stack"><h1>Accounts</h1>
+ ${m.accounts.map(a=>`<div class="card row"><span><b>${esc(a.label)}</b><br><span class="sm mut">${a.balance!=null?"Balance "+N(a.balance)+(a.balance_ts?" · "+when(a.balance_ts):"")+"<br>":""}${a.mono?"Linked with Mono"+(a.synced?" · updated "+when(a.synced):""):a.source==="email"?"From email alerts":a.source==="manual"?"Added by you":"From alerts"} · ${a.n} transactions</span></span><button class="ghost" data-ea="${a.id}" style="min-height:38px">Edit</button></div>`).join("")||`<p class="mut" style="margin:0">No accounts yet. They're added automatically when your first bank alert arrives.</p>`}
+ ${m.mono?`<div class="card stack"><h3>Link a bank instantly</h3><p class="sm mut" style="margin:0">Log in to your bank once through Mono, and I'll keep your transactions up to date automatically. Updates every ${m.mono.minHours} hours.</p><button class="btn lime" id="mono">Link my bank</button>${m.accounts.some(a=>a.mono)?`<button class="ghost" id="msync">Refresh linked banks</button>`:""}</div>`:""}
+ <div class="card stack"><h3>Automatic alerts by email</h3>
+ ${m.inbox?`<p class="sm" style="margin:0">Your banks already email you an alert for every transaction. Forward them to your personal Fortune address and I'll record them automatically, on Android and iPhone.</p>
+  <div class="addr" id="addr">${esc(m.inbox)}</div><button class="ghost" id="cpy">Copy my Fortune address</button>
+  <details><summary style="font-weight:700;cursor:pointer">How to set it up in Gmail (5 minutes, once)</summary><ol class="steps sm" style="margin-top:10px">
+   <li>On a computer or in your phone's browser, open <b>gmail.com</b> (desktop version) → ⚙️ <b>Settings</b> → <b>See all settings</b> → <b>Forwarding and POP/IMAP</b>.</li>
+   <li>Tap <b>Add a forwarding address</b>, paste your Fortune address and tap <b>Next</b> → <b>Proceed</b>.</li>
+   <li>Gmail sends a confirmation code to Fortune. It appears below in a few seconds. Type it into Gmail and tap <b>Verify</b>. Leave forwarding set to <b>Disable forwarding</b> (you only want bank alerts).</li>
+   <li>Go to <b>Filters and Blocked Addresses</b> → <b>Create a new filter</b>. In <b>From</b>, put your banks' alert addresses, e.g. <code>gtbank.com OR accessbankplc.com OR zenithbank.com OR opay-nigeria.com OR moniepoint.com</code>.</li>
+   <li>Tap <b>Create filter</b>, tick <b>Forward it to</b> and choose your Fortune address, then <b>Create filter</b>. Done.</li></ol></details>
+  ${m.gmail?`<div class="msg ok">Gmail confirmation code: <span class="code" style="font-size:20px">${esc(m.gmail.code||"see link")}</span>${m.gmail.link?`<br><a href="${esc(m.gmail.link)}" target="_blank" rel="noopener" class="sm">Or tap here to confirm</a>`:""}</div>`:""}
+  <p class="sm mut" style="margin:0">Other email apps (Yahoo, Outlook) have a similar "forward" rule.</p>`
+ :`<p class="sm mut" style="margin:0">Email alerts aren't switched on for this Fortune server yet.</p>`}
+ ${m.log.length?`<details><summary class="sm" style="font-weight:700;cursor:pointer">Recent alerts received (${m.log.length})</summary>${m.log.map(l=>`<div class="tx sm"><span>${esc(l.subject||l.sender)}<br><span class="mut">${when(l.ts)} · ${esc(l.result)}</span></span></div>`).join("")}</details>`:""}</div>
+ <div class="card stack"><h3>Paste an alert</h3><p class="sm mut" style="margin:0">Got an SMS alert? Copy it and paste it here, or share it to Fortune from your messages app (Android).</p><textarea id="pT" rows="4" placeholder="Paste the bank alert message"></textarea><button class="btn" id="pGo">Read alert</button><div id="pM"></div></div>
+ <div class="card stack"><h3>Add an account by hand</h3><button class="ghost" id="newA">+ Add account</button></div>
+ <div class="card stack"><h3>Fortune</h3><label class="switch"><input type="checkbox" id="mute" ${ls.get("mute",false)?"checked":""}> Don't speak answers out loud</label><button class="ghost" id="out">Log out</button></div></div>`;
+ const cp=$("cpy");if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(m.inbox);toast("Address copied")}catch(e){toast("Long-press the address to copy it")}};
+ $("pGo").onclick=async()=>{try{const r=await api("/ingest",{text:$("pT").value});$("pM").innerHTML=`<div class="msg ok">${r.duplicate?"Already recorded.":`Recorded: ${r.txn.dir==="in"?"money in":"money out"} ${N(r.txn.amount)} · ${esc(r.txn.desc)}`}</div>`;$("pT").value=""}catch(x){$("pM").innerHTML=`<div class="msg bad">${esc(x.message)}</div>`}};
+ $("mute").onchange=e=>ls.set("mute",e.target.checked);
+ $("out").onclick=async()=>{try{await api("/logout",{})}catch(e){}TOK="";ls.del("tok");go()};
+ const editA=a=>{a=a||{};sheet(`<div class="row"><h2>${a.id?"Edit account":"New account"}</h2><button class="ghost" data-x>Close</button></div><form id="ef" class="stack" style="margin-top:12px">
+  <label class="f"><span>Bank</span><input id="eB" value="${esc(a.bank||"")}" placeholder="e.g. GTBank, OPay"></label><label class="f"><span>Name to show</span><input id="eL" value="${esc(a.label||"")}" placeholder="e.g. Salary account"></label>
+  <label class="f"><span>Last 4 digits of account number</span><input id="e4" inputmode="numeric" maxlength="4" value="${esc(a.last4||"")}"></label><p class="sm mut" style="margin:0">The last digits help me match alerts to the right account.</p>
+  <div id="eM"></div><button class="btn">Save</button>${a.id?`<button type="button" class="ghost" id="eDel" style="color:var(--out)">Remove account and its transactions</button>`:""}</form>`);
+  $("ef").onsubmit=async e=>{e.preventDefault();try{await api("/account",{id:a.id,bank:$("eB").value,label:$("eL").value,last4:$("e4").value});close();toast("Saved");accounts()}catch(x){$("eM").innerHTML=`<div class="msg bad">${esc(x.message)}</div>`}};
+  const d=$("eDel");if(d)d.onclick=async()=>{await api("/account",{id:a.id,delete:true});close();toast("Removed");accounts()}};
+ $("newA").onclick=()=>editA();$("main").onclick=e=>{const b=e.target.closest("[data-ea]");if(b)editA(m.accounts.find(a=>a.id===+b.dataset.ea))};
+ const mb=$("mono");if(mb)mb.onclick=()=>linkMono(m.mono.key);
+ const ms=$("msync");if(ms)ms.onclick=async()=>{try{const r=await api("/mono/sync",{});toast(r.added?`${r.added} new transactions`:r.skipped?"Already up to date. Next refresh "+when(r.next):"No new transactions");accounts()}catch(x){toast(x.message)}}}
+function linkMono(key){const run=()=>{try{const c=new window.Connect({key,onSuccess:async({code})=>{try{const r=await api("/mono/link",{code});toast(`${r.bank} linked · ${r.added} transactions`);accounts()}catch(x){toast(x.message)}}});c.setup();c.open()}catch(e){toast("Couldn't open bank linking. Try again.")}};
+ if(window.Connect)return run();const s=document.createElement("script");s.src="https://connect.withmono.com/connect.js";s.onload=run;s.onerror=()=>toast("Couldn't load bank linking. Check your connection.");document.head.appendChild(s)}
+
+// ================= ROUTER =================
+async function go(){
+ if(!TOK)return auth();
+ const h=location.hash.slice(1);route=["activity","accounts"].includes(h)?h:"home";if(route!=="home")stopRec();
+ $("main").onclick=null;$("nav").hidden=false;document.querySelectorAll("nav.tabs a").forEach(a=>a.classList.toggle("on",a.dataset.r===route));close();
+ try{if(!ME){ME=await api("/me")}$("hello").textContent="Hi, "+ME.me.name}catch(e){if(e.status===401)return}
+ if(route==="home")return home();if(route==="activity")return activity();return accounts()}
+window.addEventListener("hashchange",go);
+async function boot(){
+ if(API.includes("YOUR-NAME")){$("main").innerHTML=`<div class="msg bad">Set your Fortune server address in index.html (const API).</div>`;return}
+ if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+ const p=new URLSearchParams(location.search),shared=[p.get("title"),p.get("text"),p.get("url")].filter(Boolean).join("\n");
+ if(shared&&TOK){history.replaceState(null,"",location.pathname+"#accounts");try{const r=await api("/ingest",{text:shared});toast(r.duplicate?"Already recorded":`Recorded ${r.txn.dir==="in"?"money in":"money out"} ${N(r.txn.amount)}`)}catch(e){toast(e.message)}}
+ go()}
+boot();
+}
+</script>
+</body>
+</html>
