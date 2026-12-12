@@ -13,7 +13,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f3f1ea;--card:#fff;--ink:#14201b;--mut:#5f6b65;--line:#dedbd0;--dk:#0f2a22;--lime:#c8f169;--in:#1b7a47;--out:#b3402a;--save:#2b5fb3}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
 h1,h2,h3{margin:0;line-height:1.15}h1{font-size:clamp(26px,6vw,34px);font-weight:800}h2{font-size:22px;font-weight:800}h3{font-size:17px;font-weight:800}
 button,input,select,textarea{font:inherit;font-size:16px}button{cursor:pointer;min-height:44px;border-radius:12px;border:0;padding:0 16px;font-weight:700}
@@ -77,7 +77,7 @@ ol.steps{margin:0;padding-left:20px;display:grid;gap:8px}
 <script>
 {
 // ====== Paste your Fortune server address here ======
-const API="https://fortune-server.YOUR-NAME.workers.dev";
+const API="https://fortune-server.iniobongobot961.workers.dev";
 // ==================================================
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -124,7 +124,7 @@ function startRec(once){
   if(!fin)return;const t=fin.trim();
   if(handsFree&&!once){const m=t.match(/\b(?:hello|hey|hi|okay|ok)?\s*(?:fortune|fortunes|fortuna|fortun|for tune)\b[,.!]?\s*(.*)$/i);
    if(awaitingCmd){awaitingCmd=false;ask(t);return}
-   if(!m)return; if(m[1]&&m[1].split(" ").length>1){ask(m[1]);return} awaitingCmd=true;say("Yes, "+((ME&&ME.me.name)||"")+"?");return}
+   if(!m)return; if(m[1]&&m[1].split(" ").length>1){ask(m[1]);return} awaitingCmd=true;say(ls.get("lang","auto")==="pcm"?"I dey hear you, "+((ME&&ME.me.name)||"")+".":"Yes, "+((ME&&ME.me.name)||"")+"?");return}
   ask(t.replace(/^(?:hello|hey|hi)?\s*(?:fortune|fortuna|for tune)\b[,.!]?\s*/i,""))};
  rec.onerror=e=>{listening=false;orbState("idle");if(e.error==="not-allowed"){handsFree=false;ls.set("hands",false);toast("Allow microphone access to talk to Fortune.");drawHands()}};
  rec.onend=()=>{listening=false;orbState("idle");if(handsFree&&!speaking&&route==="home"&&document.visibilityState==="visible")setTimeout(()=>{if(handsFree&&!listening&&!speaking)startRec()},400)};
@@ -134,7 +134,7 @@ function drawHands(){const h=$("hands");if(h)h.checked=handsFree;orbState(listen
 let lastQ="",lastQt=0;
 async function ask(q){if(!q||!q.trim())return;const k=q.trim().toLowerCase();if(k===lastQ&&Date.now()-lastQt<6000)return;lastQ=k;lastQt=Date.now();stopRec();orbState("think");const chat=$("chat");
  if(chat)chat.innerHTML=`<div class="you">${esc(q)}</div><div class="bubble">…</div>`;
- try{const r=await api("/ask",{text:q});if(chat)chat.innerHTML=`<div class="you">${esc(q)}</div><div class="bubble">${esc(r.text)}</div>`;orbState("idle");say(r.speech||r.text);if(r.totals&&ls.get("per","This week").toLowerCase()===r.period)drawTrio(r.totals)}
+ try{const r=await api("/ask",{text:q,lang:ls.get("lang","auto")});if(chat)chat.innerHTML=`<div class="you">${esc(q)}</div><div class="bubble">${esc(r.text)}</div>`;orbState("idle");say(r.speech||r.text);if(r.totals&&ls.get("per","This week").toLowerCase()===r.period)drawTrio(r.totals)}
  catch(e){if(chat)chat.innerHTML=`<div class="you">${esc(q)}</div><div class="bubble">${esc(e.message)}</div>`;orbState("idle");if(handsFree)startRec()}}
 
 // ================= HOME =================
@@ -150,7 +150,7 @@ async function home(){
    ${SR?`<label class="switch sm"><input type="checkbox" id="hands" ${handsFree?"checked":""}> Hands-free: say "Hello Fortune"</label>`:`<p class="sm mut" style="margin:0;text-align:center">Voice isn't available in this browser. Type your question below.</p>`}</div>
   <div id="chat" class="stack"></div>
   <form id="qf" class="row" style="flex-wrap:nowrap"><input id="q" placeholder="Or type: how much did I spend this week?" style="flex:1"><button class="btn" aria-label="Ask">Ask</button></form>
-  <div class="chips" id="sugg">${["How much have I received this week?","What did I spend today?","How much did I save this month?","What's my biggest expense this month?","What's my balance?"].map(s=>`<button>${esc(s)}</button>`).join("")}</div>
+  <div class="chips" id="sugg">${["How much have I received this week?","How much I don spend today?","What did I spend today?","How much did I save this month?","What's my biggest expense this month?","What's my balance?"].map(s=>`<button>${esc(s)}</button>`).join("")}</div>
   <div id="cats"></div><div id="accs"></div></div>`;
  orbState("idle");
  $("orb").onclick=()=>{if(listening){stopRec();return}speechSynthesis&&speechSynthesis.cancel();startRec(true)};
@@ -216,10 +216,11 @@ async function accounts(){
  ${m.log.length?`<details><summary class="sm" style="font-weight:700;cursor:pointer">Recent alerts received (${m.log.length})</summary>${m.log.map(l=>`<div class="tx sm"><span>${esc(l.subject||l.sender)}<br><span class="mut">${when(l.ts)} · ${esc(l.result)}</span></span></div>`).join("")}</details>`:""}</div>
  <div class="card stack"><h3>Paste an alert</h3><p class="sm mut" style="margin:0">Got an SMS alert? Copy it and paste it here, or share it to Fortune from your messages app (Android).</p><textarea id="pT" rows="4" placeholder="Paste the bank alert message"></textarea><button class="btn" id="pGo">Read alert</button><div id="pM"></div></div>
  <div class="card stack"><h3>Add an account by hand</h3><button class="ghost" id="newA">+ Add account</button></div>
- <div class="card stack"><h3>Fortune</h3><label class="switch"><input type="checkbox" id="mute" ${ls.get("mute",false)?"checked":""}> Don't speak answers out loud</label><button class="ghost" id="out">Log out</button></div></div>`;
+ <div class="card stack"><h3>Fortune</h3><label class="f"><span>Reply language</span><select id="lang">${[["auto","Match how I ask (English or Pidgin)"],["en","Always English"],["pcm","Always Pidgin"]].map(([v,l])=>`<option value="${v}"${ls.get("lang","auto")===v?" selected":""}>${l}</option>`).join("")}</select></label>
+ <label class="switch"><input type="checkbox" id="mute" ${ls.get("mute",false)?"checked":""}> Don't speak answers out loud</label><button class="ghost" id="out">Log out</button></div></div>`;
  const cp=$("cpy");if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(m.inbox);toast("Address copied")}catch(e){toast("Long-press the address to copy it")}};
  $("pGo").onclick=async()=>{try{const r=await api("/ingest",{text:$("pT").value});$("pM").innerHTML=`<div class="msg ok">${r.duplicate?"Already recorded.":`Recorded: ${r.txn.dir==="in"?"money in":"money out"} ${N(r.txn.amount)} · ${esc(r.txn.desc)}`}</div>`;$("pT").value=""}catch(x){$("pM").innerHTML=`<div class="msg bad">${esc(x.message)}</div>`}};
- $("mute").onchange=e=>ls.set("mute",e.target.checked);
+ $("mute").onchange=e=>ls.set("mute",e.target.checked);$("lang").onchange=e=>{ls.set("lang",e.target.value);toast("Saved")};
  $("out").onclick=async()=>{try{await api("/logout",{})}catch(e){}TOK="";ls.del("tok");go()};
  const editA=a=>{a=a||{};sheet(`<div class="row"><h2>${a.id?"Edit account":"New account"}</h2><button class="ghost" data-x>Close</button></div><form id="ef" class="stack" style="margin-top:12px">
   <label class="f"><span>Bank</span><input id="eB" value="${esc(a.bank||"")}" placeholder="e.g. GTBank, OPay"></label><label class="f"><span>Name to show</span><input id="eL" value="${esc(a.label||"")}" placeholder="e.g. Salary account"></label>
