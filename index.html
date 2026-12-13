@@ -109,11 +109,14 @@ function auth(){
 
 // ================= VOICE =================
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,listening=false,handsFree=false,speaking=false,awaitingCmd=false;
+let rec=null,listening=false,handsFree=false,speaking=false,awaitingCmd=false,convoUntil=0;
+const MONEYQ=/\b(how much|what|wetin|spen[dt]|receiv|collect|sav(e|ed|ing)|balance|money|income|expens|biggest|airtime|data|fuel|transport|food|charges|today|yesterday|week|month|don)\b/i;
+const CONVO={"2":2*60e3,"5":5*60e3,"15":15*60e3,"day":12*3600e3};
+function openConvo(){convoUntil=Date.now()+(CONVO[ls.get("convo","5")]||5*60e3);const l=$("orbLbl");if(l&&handsFree)l.textContent="I'm listening. Ask your next question."}
 function pickVoice(){const v=speechSynthesis.getVoices();return v.find(x=>/en-NG/i.test(x.lang))||v.find(x=>/en-GB/i.test(x.lang)&&/female|samantha|serena|libby|sonia/i.test(x.name))||v.find(x=>/en-GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))}
 function say(t){try{if(!("speechSynthesis" in window)||ls.get("mute",false))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);const v=pickVoice();if(v)u.voice=v;u.rate=1;speaking=true;stopRec();u.onend=u.onerror=()=>{speaking=false;if(handsFree)startRec()};speechSynthesis.speak(u)}catch(e){speaking=false}}
 if("speechSynthesis" in window)speechSynthesis.onvoiceschanged=()=>{};
-function orbState(s){const o=$("orb");if(o){o.classList.toggle("listen",s==="listen");o.classList.toggle("think",s==="think")}const l=$("orbLbl");if(l)l.textContent=s==="listen"?(handsFree?'Listening for "Hello Fortune"…':"Listening…"):s==="think"?"Thinking…":handsFree?'Say "Hello Fortune"':"Tap to ask"}
+function orbState(s){const o=$("orb");if(o){o.classList.toggle("listen",s==="listen");o.classList.toggle("think",s==="think")}const l=$("orbLbl");if(l)l.textContent=s==="listen"?(handsFree?(Date.now()<convoUntil?"I'm listening. Ask your next question.":'Listening for "Hello Fortune"…'):"Listening…"):s==="think"?"Thinking…":handsFree?'Say "Hello Fortune"':"Tap to ask"}
 function stopRec(){try{rec&&rec.abort()}catch(e){}listening=false;orbState("idle")}
 function startRec(once){
  if(!SR)return toast("Voice isn't supported in this browser. Type your question instead.");
@@ -121,8 +124,10 @@ function startRec(once){
  let heard="",done=false;
  const handle=t=>{if(done)return;t=t.trim();if(!t)return;
   if(handsFree&&!once){const m=t.match(/\b(?:hello|hey|hi|okay|ok)?\s*(?:fortune|fortunes|fortuna|fortun|for tune)\b[,.!]?\s*(.*)$/i);
-   if(awaitingCmd){awaitingCmd=false;ask(t);return}
-   if(!m)return; if(m[1]&&m[1].split(" ").length>1){ask(m[1]);return} awaitingCmd=true;say(ls.get("lang","auto")==="pcm"?"I dey hear you, "+((ME&&ME.me.name)||"")+".":"Yes, "+((ME&&ME.me.name)||"")+"?");return}
+   if(awaitingCmd){awaitingCmd=false;openConvo();ask(t);return}
+   // after "Hello Fortune", follow-up money questions don't need the wake word until the conversation times out
+   if(!m){if(Date.now()<convoUntil&&MONEYQ.test(t)){openConvo();ask(t)}return}
+   openConvo();if(m[1]&&m[1].split(" ").length>1){ask(m[1]);return} awaitingCmd=true;say(ls.get("lang","auto")==="pcm"?"I dey hear you, "+((ME&&ME.me.name)||"")+".":"Yes, "+((ME&&ME.me.name)||"")+"?");return}
   done=true;const q=t.replace(/^(?:hello|hey|hi)?\s*(?:fortune|fortuna|for tune)\b[,.!]?\s*/i,"");
   if(q.split(" ").length<2){toast("I only heard \""+t+"\". Tap the mic and ask your question.");return}ask(q)};
  rec.onstart=()=>{listening=true;orbState("listen")};
@@ -228,11 +233,12 @@ async function accounts(){
  ${m.log.length?`<details><summary class="sm" style="font-weight:700;cursor:pointer">Recent alerts received (${m.log.length})</summary>${m.log.map(l=>`<div class="tx sm"><span>${esc(l.subject||l.sender)}<br><span class="mut">${when(l.ts)} · ${esc(l.result)}</span></span></div>`).join("")}</details>`:""}</div>
  <div class="card stack"><h3>Paste an alert</h3><p class="sm mut" style="margin:0">Got an SMS alert? Copy it and paste it here, or share it to Fortune from your messages app (Android).</p><textarea id="pT" rows="4" placeholder="Paste the bank alert message"></textarea><button class="btn" id="pGo">Read alert</button><div id="pM"></div></div>
  <div class="card stack"><h3>Add an account by hand</h3><button class="ghost" id="newA">+ Add account</button></div>
- <div class="card stack"><h3>Fortune</h3><label class="f"><span>Reply language</span><select id="lang">${[["auto","Match how I ask (English or Pidgin)"],["en","Always English"],["pcm","Always Pidgin"]].map(([v,l])=>`<option value="${v}"${ls.get("lang","auto")===v?" selected":""}>${l}</option>`).join("")}</select></label>
+ <div class="card stack"><h3>Fortune</h3><label class="f"><span>Hands-free: after "Hello Fortune", keep listening for follow-up questions for</span><select id="convo">${[["2","2 minutes"],["5","5 minutes"],["15","15 minutes"],["day","As long as the app stays open"]].map(([v,l])=>`<option value="${v}"${ls.get("convo","5")===v?" selected":""}>${l}</option>`).join("")}</select></label>
+ <label class="f"><span>Reply language</span><select id="lang">${[["auto","Match how I ask (English or Pidgin)"],["en","Always English"],["pcm","Always Pidgin"]].map(([v,l])=>`<option value="${v}"${ls.get("lang","auto")===v?" selected":""}>${l}</option>`).join("")}</select></label>
  <label class="switch"><input type="checkbox" id="mute" ${ls.get("mute",false)?"checked":""}> Don't speak answers out loud</label><button class="ghost" id="out">Log out</button></div></div>`;
  const cp=$("cpy");if(cp)cp.onclick=async()=>{try{await navigator.clipboard.writeText(m.inbox);toast("Address copied")}catch(e){toast("Long-press the address to copy it")}};
  $("pGo").onclick=async()=>{try{const r=await api("/ingest",{text:$("pT").value});$("pM").innerHTML=`<div class="msg ok">${r.duplicate?"Already recorded.":`Recorded: ${r.txn.dir==="in"?"money in":"money out"} ${N(r.txn.amount)} · ${esc(r.txn.desc)}`}</div>`;$("pT").value=""}catch(x){$("pM").innerHTML=`<div class="msg bad">${esc(x.message)}</div>`}};
- $("mute").onchange=e=>ls.set("mute",e.target.checked);$("lang").onchange=e=>{ls.set("lang",e.target.value);toast("Saved")};
+ $("mute").onchange=e=>ls.set("mute",e.target.checked);$("lang").onchange=e=>{ls.set("lang",e.target.value);toast("Saved")};$("convo").onchange=e=>{ls.set("convo",e.target.value);toast("Saved")};
  $("out").onclick=async()=>{try{await api("/logout",{})}catch(e){}TOK="";ls.del("tok");go()};
  const editA=a=>{a=a||{};sheet(`<div class="row"><h2>${a.id?"Edit account":"New account"}</h2><button class="ghost" data-x>Close</button></div><form id="ef" class="stack" style="margin-top:12px">
   <label class="f"><span>Bank</span><input id="eB" value="${esc(a.bank||"")}" placeholder="e.g. GTBank, OPay"></label><label class="f"><span>Name to show</span><input id="eL" value="${esc(a.label||"")}" placeholder="e.g. Salary account"></label>
